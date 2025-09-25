@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>พยากรณ์อากาศ</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f0f8ff;
+            border-radius: 10px;
+        }
+        h2 {
+            text-align: center;
+        }
+        .forecast, .current-weather {
+            margin-top: 20px;
+        }
+        .forecast-item {
+            border-bottom: 1px solid #ccc;
+            padding: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+<h2>พยากรณ์อากาศ</h2>
+
+<label for="city">กรอกชื่อเมือง: </label>
+<input type="text" id="city" placeholder="เช่น Bangkok">
+
+<div class="current-weather" id="current-weather"></div>
+<div class="forecast" id="forecast"></div>
+
+<script>
+    const API_KEY = "a3aeb6210a93b3d4bee88e355dfa930a";
+    const cityInput = document.getElementById('city');
+
+    cityInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            getWeather();
+        }
+    });
+
+    async function getWeather() {
+        const city = cityInput.value.trim();
+        if (!city) return alert("กรุณากรอกชื่อเมือง");
+
+        try {
+            // ดึงข้อมูลปัจจุบัน
+            const currentUrl = `https://api.openweathermap.org/data/2.5/weather?q=${city},TH&appid=${API_KEY}&units=metric&lang=th`;
+            const currentResponse = await fetch(currentUrl);
+            if (!currentResponse.ok) throw new Error("ไม่สามารถดึงข้อมูลปัจจุบันได้");
+            const currentData = await currentResponse.json();
+
+            const currentDiv = document.getElementById('current-weather');
+            const currentTemp = currentData.main.temp;
+            const currentDesc = currentData.weather[0].description;
+            const updateTime = new Date().toLocaleString('th-TH');
+
+            currentDiv.innerHTML = `
+                <h3>สภาพอากาศปัจจุบันใน ${city}</h3>
+                <p>เวลาอัปเดต: ${updateTime}</p>
+                <p>อุณหภูมิ: ${currentTemp}°C | สภาพอากาศ: ${currentDesc}</p>
+            `;
+
+            // ดึงพยากรณ์
+            const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${city},TH&appid=${API_KEY}&units=metric&lang=th`;
+            const forecastResponse = await fetch(forecastUrl);
+            if (!forecastResponse.ok) throw new Error("ไม่สามารถดึงพยากรณ์ได้");
+            const forecastData = await forecastResponse.json();
+
+            const forecastDiv = document.getElementById('forecast');
+            forecastDiv.innerHTML = `<h3>พยากรณ์อากาศ 16 ช่วงเวลาแรก</h3>`;
+
+            forecastData.list.slice(0, 16).forEach(item => {
+                const thaiTime = new Date(item.dt * 1000).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', hour12: false });
+                const temp = item.main.temp;
+                const desc = item.weather[0].description;
+
+                forecastDiv.innerHTML += `
+                    <div class="forecast-item">
+                        เวลา: ${thaiTime} | อุณหภูมิ: ${temp}°C | สภาพอากาศ: ${desc}
+                    </div>
+                `;
+            });
+
+        } catch (error) {
+            alert("ไม่สามารถดึงข้อมูลได้ ตรวจสอบชื่อเมืองอีกครั้ง");
+            console.error(error);
+        }
+    }
+</script>
+
+</body>
+</html>
